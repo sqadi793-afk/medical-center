@@ -33,10 +33,7 @@ if (!URL || !KEY || !ADMIN_ID) {
 const supabase = createClient(URL, KEY);
 
 app.get("/", (req, res) => {
-  res.json({
-    status: "success",
-    message: "Medical Center API is running"
-  });
+  res.json({ status: "success", message: "Medical Center API is running" });
 });
 
 app.get("/health", (req, res) => {
@@ -51,17 +48,13 @@ async function requireAdmin(req, res, next) {
       : "";
 
     if (!token) {
-      return res.status(401).json({
-        error: "Login required"
-      });
+      return res.status(401).json({ error: "Login required" });
     }
 
     const { data, error } = await supabase.auth.getUser(token);
 
     if (error || !data.user || data.user.id !== ADMIN_ID) {
-      return res.status(403).json({
-        error: "Admin access required"
-      });
+      return res.status(403).json({ error: "Admin access required" });
     }
 
     req.user = data.user;
@@ -77,9 +70,7 @@ async function requireAdmin(req, res, next) {
     next();
   } catch (error) {
     console.error("Authentication error:", error);
-    res.status(500).json({
-      error: "Authentication failed"
-    });
+    res.status(500).json({ error: "Authentication failed" });
   }
 }
 
@@ -91,9 +82,7 @@ app.get("/api/patients", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not load patients"
-    });
+    return res.status(400).json({ error: "Could not load patients" });
   }
 
   res.json(data);
@@ -103,9 +92,7 @@ app.post("/api/patients", requireAdmin, async (req, res) => {
   const { full_name, phone } = req.body;
 
   if (typeof full_name !== "string" || !full_name.trim()) {
-    return res.status(400).json({
-      error: "Patient name is required"
-    });
+    return res.status(400).json({ error: "Patient name is required" });
   }
 
   const { data, error } = await req.db
@@ -119,9 +106,7 @@ app.post("/api/patients", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not save patient"
-    });
+    return res.status(400).json({ error: "Could not save patient" });
   }
 
   res.status(201).json(data);
@@ -135,9 +120,7 @@ app.get("/api/appointments", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not load appointments"
-    });
+    return res.status(400).json({ error: "Could not load appointments" });
   }
 
   res.json(data);
@@ -147,9 +130,7 @@ app.post("/api/appointments", requireAdmin, async (req, res) => {
   const { patient_id, appointment_date, notes } = req.body;
 
   if (!patient_id || !appointment_date) {
-    return res.status(400).json({
-      error: "Patient and date are required"
-    });
+    return res.status(400).json({ error: "Patient and date are required" });
   }
 
   const { data, error } = await req.db
@@ -164,9 +145,7 @@ app.post("/api/appointments", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not save appointment"
-    });
+    return res.status(400).json({ error: "Could not save appointment" });
   }
 
   res.status(201).json(data);
@@ -180,9 +159,7 @@ app.get("/api/lab-tests", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not load lab tests"
-    });
+    return res.status(400).json({ error: "Could not load lab tests" });
   }
 
   res.json(data);
@@ -210,9 +187,7 @@ app.post("/api/lab-tests", requireAdmin, async (req, res) => {
 
   if (error) {
     console.error(error);
-    return res.status(400).json({
-      error: "Could not save lab test"
-    });
+    return res.status(400).json({ error: "Could not save lab test" });
   }
 
   res.status(201).json(data);
