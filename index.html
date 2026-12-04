@@ -124,6 +124,27 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+  <section id="login">
+  <h2>دخول المدير</h2>
+  <input id="email" type="email" placeholder="البريد الإلكتروني">
+  <input id="password" type="password" placeholder="كلمة المرور">
+  <button onclick="login()">تسجيل الدخول</button>
+  <p id="loginMessage"></p>
+</section>
+
+<script>
+async function login() {
+  const { data, error } =
+    await supabaseClient.auth.signInWithPassword({
+      email: document.getElementById("email").value,
+      password: document.getElementById("password").value
+    });
+
+  document.getElementById("loginMessage").textContent =
+    error ? "تعذر تسجيل الدخول: " + error.message
+          : "تم تسجيل الدخول بنجاح";
+}
+</script>
 </script>
 </body>
 </html>
