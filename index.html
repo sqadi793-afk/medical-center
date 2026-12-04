@@ -1,152 +1,335 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>المركز الاستشاري التخصصي الطبي</title>
-<style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #eef5f8;
-  color: #263b4a;
-}
-header {
-  background: #087e8b;
-  color: white;
-  text-align: center;
-  padding: 35px 15px;
-}
-header h1 { margin: 0 0 12px; }
-main {
-  max-width: 600px;
-  margin: 30px auto;
-  padding: 25px;
-  background: white;
-  border-radius: 14px;
-  box-shadow: 0 4px 18px #ccd9df;
-}
-h2 {
-  color: #087e8b;
-  text-align: center;
-}
-label {
-  display: block;
-  margin-top: 16px;
-  font-weight: bold;
-}
-input, select, button {
-  width: 100%;
-  padding: 13px;
-  margin-top: 7px;
-  border: 1px solid #ccd5da;
-  border-radius: 8px;
-  font-size: 16px;
-}
-button {
-  background: #087e8b;
-  color: white;
-  border: none;
-  margin-top: 24px;
-  cursor: pointer;
-}
-.notice {
-  background: #fff4d6;
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 14px;
-}
-footer {
-  text-align: center;
-  padding: 20px;
-  color: #667;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>المركز الاستشاري التخصصي الطبي</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      color: #1e293b;
+    }
+    header {
+      background: #075985;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main { max-width: 950px; margin: 20px auto; padding: 12px; }
+    .card {
+      background: white;
+      padding: 18px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px #0001;
+    }
+    input, textarea, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    button {
+      background: #0369a1;
+      color: white;
+      border: 0;
+      cursor: pointer;
+    }
+    button.secondary { background: #475569; }
+    .nav { display: flex; flex-wrap: wrap; gap: 7px; }
+    .nav button { width: auto; flex: 1; }
+    .hidden { display: none; }
+    .item {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      overflow-wrap: anywhere;
+    }
+    .message { padding: 10px; color: #b91c1c; }
+    h2 { color: #075985; }
+  </style>
 </head>
 <body>
 
 <header>
-<h1>المركز الاستشاري التخصصي الطبي</h1>
-<p>أهلاً وسهلاً بكم</p>
-<p>رعايتكم الصحية أولويتنا</p>
+  <h1>المركز الاستشاري التخصصي الطبي</h1>
+  <p>نظام إدارة المراجعين والمواعيد والفحوصات</p>
 </header>
 
 <main>
-<h2>تسجيل المراجعين</h2>
 
-<p class="notice">
-نموذج تجريبي للعرض فقط. لا تدخل بيانات مرضى حقيقية.
-</p>
+  <section id="login" class="card">
+    <h2>تسجيل دخول المدير</h2>
+    <input id="email" type="email" placeholder="البريد الإلكتروني">
+    <input id="password" type="password" placeholder="كلمة المرور">
+    <button onclick="login()">دخول</button>
+    <div id="loginMessage" class="message"></div>
+  </section>
 
-<form onsubmit="event.preventDefault(); alert('هذا نموذج تجريبي ولم يتم حفظ البيانات.');">
+  <section id="app" class="hidden">
+    <div class="card">
+      <div class="nav">
+        <button onclick="showSection('patients')">المراجعون</button>
+        <button onclick="showSection('appointments')">المواعيد</button>
+        <button onclick="showSection('labs')">الفحوصات</button>
+        <button class="secondary" onclick="logout()">خروج</button>
+      </div>
+    </div>
 
-<label>الاسم الكامل</label>
-<input type="text" placeholder="أدخل الاسم الكامل" required>
+    <section id="patients" class="card">
+      <h2>إضافة مراجع</h2>
+      <input id="patientName" placeholder="اسم المراجع">
+      <input id="patientPhone" placeholder="رقم الهاتف">
+      <button onclick="addPatient()">حفظ المراجع</button>
+      <h2>قائمة المراجعين</h2>
+      <input id="patientSearch" placeholder="ابحث بالاسم أو الهاتف" oninput="filterPatients()">
+      <div id="patientsList"></div>
+    </section>
 
-<label>رقم الهاتف</label>
-<input type="tel" placeholder="أدخل رقم الهاتف" required>
+    <section id="appointments" class="card hidden">
+      <h2>إضافة موعد</h2>
+      <input id="appointmentPatient" type="number" placeholder="رقم المراجع">
+      <input id="appointmentDate" type="datetime-local">
+      <textarea id="appointmentNotes" placeholder="ملاحظات الموعد"></textarea>
+      <button onclick="addAppointment()">حفظ الموعد</button>
+      <h2>المواعيد</h2>
+      <div id="appointmentsList"></div>
+    </section>
 
-<label>القسم الطبي</label>
-<select required>
-<option value="">اختر القسم الطبي</option>
-<option>الطب العام</option>
-<option>الأطفال</option>
-<option>النسائية والتوليد</option>
-<option>العظام</option>
-<option>الأسنان</option>
-<option>الباطني</option>
-<option>العيون</option>
-<option>الأنف والأذن والحنجرة</option>
-</select>
+    <section id="labs" class="card hidden">
+      <h2>تسجيل فحص مخبري</h2>
+      <input id="labPatient" type="number" placeholder="رقم المراجع">
+      <input id="labName" placeholder="اسم الفحص">
+      <input id="labDate" type="date">
+      <textarea id="labResult" placeholder="نتيجة الفحص"></textarea>
+      <button onclick="addLab()">حفظ الفحص</button>
+      <h2>الفحوصات المخبرية</h2>
+      <div id="labsList"></div>
+    </section>
+  </section>
 
-<label>تاريخ المراجعة</label>
-<input type="date" required>
-
-<button type="submit">تسجيل</button>
-
-</form>
 </main>
 
-<footer>
-جميع الحقوق محفوظة © المركز الاستشاري التخصصي الطبي
-</footer>
-<footer>
-جميع الحقوق محفوظة © المركز الاستشاري التخصصي الطبي
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://lbvllxbepdxfixrrasvd.supabase.co";
-const SUPABASE_KEY = "ضع Publishable Key هنا";
+const SUPABASE_KEY = "sb_publishable__IVU1i8BA806cBxCsMPxrw_uw9csjiE";
+const API_URL = "https://medical-center-api-m1cf.onrender.com";
 
-const supabaseClient = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
-  <section id="login">
-  <h2>دخول المدير</h2>
-  <input id="email" type="email" placeholder="البريد الإلكتروني">
-  <input id="password" type="password" placeholder="كلمة المرور">
-  <button onclick="login()">تسجيل الدخول</button>
-  <p id="loginMessage"></p>
-</section>
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-<script>
+let patientsData = [];
+
+function showMessage(id, message) {
+  document.getElementById(id).textContent = message;
+}
+
 async function login() {
-  const { data, error } =
-    await supabaseClient.auth.signInWithPassword({
-      email: document.getElementById("email").value,
-      password: document.getElementById("password").value
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  showMessage("loginMessage", "جارٍ تسجيل الدخول...");
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    showMessage("loginMessage", "تعذر الدخول: " + error.message);
+    return;
+  }
+
+  await startApp();
+}
+
+async function logout() {
+  await db.auth.signOut();
+  document.getElementById("app").classList.add("hidden");
+  document.getElementById("login").classList.remove("hidden");
+}
+
+async function api(path, method = "GET", body = null) {
+  const { data } = await db.auth.getSession();
+  const token = data.session?.access_token;
+
+  if (!token) throw new Error("انتهت جلسة الدخول. سجّل الدخول مجدداً.");
+
+  const options = {
+    method,
+    headers: {
+      "Authorization": "Bearer " + token,
+      "Content-Type": "application/json"
+    }
+  };
+
+  if (body !== null) options.body = JSON.stringify(body);
+
+  const response = await fetch(API_URL + path, options);
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(result.error || result.message || "حدث خطأ في الاتصال بالخادم");
+  }
+
+  return result;
+}
+
+function rows(result) {
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result.data)) return result.data;
+  return [];
+}
+
+async function startApp() {
+  document.getElementById("login").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  showSection("patients");
+
+  try {
+    await loadPatients();
+    await loadAppointments();
+    await loadLabs();
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+function showSection(section) {
+  ["patients", "appointments", "labs"].forEach(id => {
+    document.getElementById(id).classList.toggle("hidden", id !== section);
+  });
+}
+
+async function addPatient() {
+  const full_name = document.getElementById("patientName").value.trim();
+  const phone = document.getElementById("patientPhone").value.trim();
+
+  if (!full_name) return alert("اكتب اسم المراجع");
+
+  try {
+    await api("/patients", "POST", { full_name, phone });
+    document.getElementById("patientName").value = "";
+    document.getElementById("patientPhone").value = "";
+    await loadPatients();
+    alert("تم حفظ المراجع");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function loadPatients() {
+  const result = await api("/patients");
+  patientsData = rows(result);
+  renderPatients(patientsData);
+}
+
+function renderPatients(list) {
+  document.getElementById("patientsList").innerHTML = list.map(p => `
+    <div class="item">
+      <strong>${escapeHTML(p.full_name)}</strong><br>
+      رقم المراجع: ${escapeHTML(p.id)}<br>
+      الهاتف: ${escapeHTML(p.phone || "")}
+    </div>
+  `).join("") || "لا يوجد مراجعين حالياً";
+}
+
+function filterPatients() {
+  const q = document.getElementById("patientSearch").value.trim().toLowerCase();
+  const filtered = patientsData.filter(p =>
+    String(p.full_name || "").toLowerCase().includes(q) ||
+    String(p.phone || "").toLowerCase().includes(q)
+  );
+  renderPatients(filtered);
+}
+
+async function addAppointment() {
+  const patient_id = Number(document.getElementById("appointmentPatient").value);
+  const appointment_date = document.getElementById("appointmentDate").value;
+  const notes = document.getElementById("appointmentNotes").value.trim();
+
+  if (!patient_id || !appointment_date) return alert("أدخل رقم المراجع وتاريخ الموعد");
+
+  try {
+    await api("/appointments", "POST", { patient_id, appointment_date, notes });
+    document.getElementById("appointmentPatient").value = "";
+    document.getElementById("appointmentDate").value = "";
+    document.getElementById("appointmentNotes").value = "";
+    await loadAppointments();
+    alert("تم حفظ الموعد");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+async function loadAppointments() {
+  const result = await api("/appointments");
+  const list = rows(result);
+
+  document.getElementById("appointmentsList").innerHTML = list.map(a => `
+    <div class="item">
+      رقم المراجع: ${escapeHTML(a.patient_id)}<br>
+      الموعد: ${escapeHTML(a.appointment_date)}<br>
+      الملاحظات: ${escapeHTML(a.notes || "")}
+    </div>
+  `).join("") || "لا توجد مواعيد";
+}
+
+async function addLab() {
+  const patient_id = Number(document.getElementById("labPatient").value);
+  const test_name = document.getElementById("labName").value.trim();
+  const test_date = document.getElementById("labDate").value;
+  const result = document.getElementById("labResult").value.trim();
+
+  if (!patient_id || !test_name || !test_date) {
+    return alert("أدخل رقم المراجع واسم الفحص وتاريخه");
+  }
+
+  try {
+    await api("/lab-tests", "POST", {
+      patient_id, test_name, test_date, result
     });
 
-  document.getElementById("loginMessage").textContent =
-    error ? "تعذر تسجيل الدخول: " + error.message
-          : "تم تسجيل الدخول بنجاح";
+    document.getElementById("labPatient").value = "";
+    document.getElementById("labName").value = "";
+    document.getElementById("labDate").value = "";
+    document.getElementById("labResult").value = "";
+    await loadLabs();
+    alert("تم حفظ الفحص");
+  } catch (error) {
+    alert(error.message);
+  }
 }
+
+async function loadLabs() {
+  const response = await api("/lab-tests");
+  const list = rows(response);
+
+  document.getElementById("labsList").innerHTML = list.map(l => `
+    <div class="item">
+      رقم المراجع: ${escapeHTML(l.patient_id)}<br>
+      الفحص: ${escapeHTML(l.test_name)}<br>
+      التاريخ: ${escapeHTML(l.test_date)}<br>
+      النتيجة: ${escapeHTML(l.result || "")}
+    </div>
+  `).join("") || "لا توجد فحوصات";
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
+
+db.auth.getSession().then(({ data }) => {
+  if (data.session) startApp();
+});
 </script>
-</script>
-</body>
-</html>
+
 </body>
 </html>
