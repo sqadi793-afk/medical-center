@@ -6,44 +6,142 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json());
 
-const supabaseUrl = process.env.SUPABASE_URL;
-const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+const URL = process.env.SUPABASE_URL;
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+const ADMIN_ID = process.env.ADMIN_USER_ID;
 
-if (!supabaseUrl || !supabaseKey) {
-  console.error("Supabase configuration is missing");
+if (!URL || !KEY || !ADMIN_ID) {
+  console.error("Missing server configuration");
   process.exit(1);
 }
 
-const supabase = createClient(supabaseUrl, supabaseKey);
-app.use(async (req, res, next) => {
-  if (req.path === "/" || req.path === "/health") {
-    return next();
-  }
+const supabase = createClient(URL, KEY);
 
-  const token = req.headers.authorization?.replace("Bearer ", "");
-
-  if (!token) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
-
-  const { data, error } = await supabase.auth.getUser(token);
-
-  if (error || !data.user) {
-    return res.status(401).json({ error: "Invalid session" });
-  }
-
-  req.user = data.user;
-  next();
-});
 app.get("/", (req, res) => {
-  res.json({
-    status: "success",
-    message: "Medical Center API is running"
-  });
+  res.json({ status: "success", message: "Medical Center API is running" });
 });
 
 app.get("/health", (req, res) => {
   res.json({ status: "ok" });
+});
+
+async function requireAdmin(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ")
+      ? header.slice(7)
+      : "";
+
+    if (!token) {
+      return res.status(401).json({ error: "Login required" });
+    }
+
+    const { data, error } = await supabase.auth.getUser(token);
+
+    if (error || !data.user || data.user.id !== ADMIN_ID) {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+
+    req.user = data.user;
+    req.db = createClient(URL, KEY, {
+      global: {
+        headers: { Authorization: `Bearer ${token}` }
+      }
+    });
+
+    next();
+  } catch {
+    res.status(500).json({ error: "Authentication failed" });
+  }
+}
+
+app.get("/api/patients", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("patients")
+    .select("id, full_name, phone, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) return res.status(400).json({ error: "Could not load patients" });
+  res.json(data);
+});
+
+app.post("/api/patients", requireAdmin, async (req, res) => {
+  const { full_name, phone } = req.body;
+
+  if (typeof full_name !== "string" || !full_name.trim()) {
+    return res.status(400).json({ error: "Patient name is required" });
+  }
+
+  const { data, error } = await req.db
+    .from("patients")
+    .insert({
+      full_name: full_name.trim(),
+      phone: typeof phone === "string" ? phone.trim() : ""
+    })
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: "Could not save patient" });
+  res.status(201).json(data);
+});
+
+app.get("/api/appointments", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("appointments")
+    .select("*")
+    .order("appointment_date", { ascending: true });
+
+  if (error) return res.status(400).json({ error: "Could not load appointments" });
+  res.json(data);
+});
+
+app.post("/api/appointments", requireAdmin, async (req, res) => {
+  const { patient_id, appointment_date, notes } = req.body;
+
+  if (!patient_id || !appointment_date) {
+    return res.status(400).json({ error: "Patient and date are required" });
+  }
+
+  const { data, error } = await req.db
+    .from("appointments")
+    .insert({ patient_id, appointment_date, notes: notes || "" })
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: "Could not save appointment" });
+  res.status(201).json(data);
+});
+
+app.get("/api/lab-tests", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("lab_tests")
+    .select("*")
+    .order("test_date", { ascending: false });
+
+  if (error) return res.status(400).json({ error: "Could not load lab tests" });
+  res.json(data);
+});
+
+app.post("/api/lab-tests", requireAdmin, async (req, res) => {
+  const { patient_id, test_name, test_date, result } = req.body;
+
+  if (!patient_id || !test_name || !test_date) {
+    return res.status(400).json({ error: "Patient, test and date are required" });
+  }
+
+  const { data, error } = await req.db
+    .from("lab_tests")
+    .insert({
+      patient_id,
+      test_name,
+      test_date,
+      result: result || ""
+    })
+    .select()
+    .single();
+
+  if (error) return res.status(400).json({ error: "Could not save lab test" });
+  res.status(201).json(data);
 });
 
 app.listen(PORT, "0.0.0.0", () => {
