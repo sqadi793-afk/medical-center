@@ -116,7 +116,15 @@ footer {
 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://lbvllxbepdxfixrrasvd.supabase.co";
+const SUPABASE_KEY = "ضع Publishable Key هنا";
 
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body>
 </html>
 </body>
