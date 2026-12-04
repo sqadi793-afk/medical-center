@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>المركز الاستشاري التخصصي الطبي</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #eef5f8;
+  color: #263b4a;
+}
+header {
+  background: #087e8b;
+  color: white;
+  text-align: center;
+  padding: 35px 15px;
+}
+header h1 { margin: 0 0 12px; }
+main {
+  max-width: 600px;
+  margin: 30px auto;
+  padding: 25px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 4px 18px #ccd9df;
+}
+h2 {
+  color: #087e8b;
+  text-align: center;
+}
+label {
+  display: block;
+  margin-top: 16px;
+  font-weight: bold;
+}
+input, select, button {
+  width: 100%;
+  padding: 13px;
+  margin-top: 7px;
+  border: 1px solid #ccd5da;
+  border-radius: 8px;
+  font-size: 16px;
+}
+button {
+  background: #087e8b;
+  color: white;
+  border: none;
+  margin-top: 24px;
+  cursor: pointer;
+}
+.notice {
+  background: #fff4d6;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #667;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>المركز الاستشاري التخصصي الطبي</h1>
+<p>أهلاً وسهلاً بكم</p>
+<p>رعايتكم الصحية أولويتنا</p>
+</header>
+
+<main>
+<h2>تسجيل المراجعين</h2>
+
+<p class="notice">
+نموذج تجريبي للعرض فقط. لا تدخل بيانات مرضى حقيقية.
+</p>
+
+<form onsubmit="event.preventDefault(); alert('هذا نموذج تجريبي ولم يتم حفظ البيانات.');">
+
+<label>الاسم الكامل</label>
+<input type="text" placeholder="أدخل الاسم الكامل" required>
+
+<label>رقم الهاتف</label>
+<input type="tel" placeholder="أدخل رقم الهاتف" required>
+
+<label>القسم الطبي</label>
+<select required>
+<option value="">اختر القسم الطبي</option>
+<option>الطب العام</option>
+<option>الأطفال</option>
+<option>النسائية والتوليد</option>
+<option>العظام</option>
+<option>الأسنان</option>
+<option>الباطني</option>
+<option>العيون</option>
+<option>الأنف والأذن والحنجرة</option>
+</select>
+
+<label>تاريخ المراجعة</label>
+<input type="date" required>
+
+<button type="submit">تسجيل</button>
+
+</form>
+</main>
+
+<footer>
+جميع الحقوق محفوظة © المركز الاستشاري التخصصي الطبي
+</footer>
+
+</body>
+</html>
