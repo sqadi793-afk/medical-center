@@ -1,60 +1,223 @@
-Downloading cache...
-==> Cloning from https://github.com/sqadi793-afk/medical-center
-==> Downloaded and extracted 7.2 MiB cache in 0s.
-==> Checking out commit 84ef96e4fa87e3ee3d4c43ee8527b2a47fc737e8 in branch main
-==> Using Node.js version 24.22.1 (default)
-==> Docs on specifying a Node.js version: https://render.com/docs/node-version
-==> Running build command 'npm install'...
+const express = require("express");
+const { createClient } = require("@supabase/supabase-js");
 
-up to date, audited 78 packages in 404ms
+const app = express();
+const PORT = process.env.PORT || 3000;
 
-18 packages are looking for funding
-  run `npm fund` for details
+app.use(express.json());
 
-found 0 vulnerabilities
-==> Uploading build...
-==> Uploaded in 1.7s. Compression took 0.1s
-==> Build successful 🎉
-==> Deploying...
-==> Setting WEB_CONCURRENCY=1 by default, based on available CPUs in the instance
-==> Running 'npm start'
+app.use((req, res, next) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Origin, X-Requested-With, Content-Type, Accept, Authorization"
+  );
+  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
-> medical-center-api@1.0.0 start
-> node server.js
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
 
-/opt/render/project/src/server.js:1
-<!DOCTYPE html>
-^
+  next();
+});
 
-SyntaxError: Unexpected token '<'
-    at wrapSafe (node:internal/modules/cjs/loader:1861:18)
-    at Module._compile (node:internal/modules/cjs/loader:1903:20)
-    at Object..js (node:internal/modules/cjs/loader:2060:10)
-    at Module.load (node:internal/modules/cjs/loader:1651:32)
-    at Module._load (node:internal/modules/cjs/loader:1443:12)
-    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
-    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
-    at node:internal/main/run_main_module:33:47
+const URL = process.env.SUPABASE_URL;
+const KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
+const ADMIN_ID = process.env.ADMIN_USER_ID;
 
-Node.js v24.22.1
-==> Instance srv-dc9blu97lnhs73dgsplg-nzsp4 restarted
-==> Exited with status 1
-==> Common ways to troubleshoot your deploy: https://render.com/docs/troubleshooting-deploys
-==> Running 'npm start'
+if (!URL || !KEY || !ADMIN_ID) {
+  console.error("Missing server configuration");
+  process.exit(1);
+}
 
-> medical-center-api@1.0.0 start
-> node server.js
+const supabase = createClient(URL, KEY);
 
-/opt/render/project/src/server.js:1
-<!DOCTYPE html>
-^
+app.get("/", (req, res) => {
+  res.json({
+    status: "success",
+    message: "Medical Center API is running"
+  });
+});
 
-SyntaxError: Unexpected token '<'
-    at wrapSafe (node:internal/modules/cjs/loader:1861:18)
-    at Module._compile (node:internal/modules/cjs/loader:1903:20)
-    at Object..js (node:internal/modules/cjs/loader:2060:10)
-    at Module.load (node:internal/modules/cjs/loader:1651:32)
-    at Module._load (node:internal/modules/cjs/loader:1443:12)
-    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
-    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
-    at node:internal/main/run_main_module:33:47
+app.get("/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+
+async function requireAdmin(req, res, next) {
+  try {
+    const header = req.headers.authorization || "";
+    const token = header.startsWith("Bearer ")
+      ? header.slice(7)
+      : "";
+
+    if (!token) {
+      return res.status(401).json({
+        error: "Login required"
+      });
+    }
+
+    const { data, error } = await supabase.auth.getUser(token);
+
+    if (error || !data.user || data.user.id !== ADMIN_ID) {
+      return res.status(403).json({
+        error: "Admin access required"
+      });
+    }
+
+    req.user = data.user;
+
+    req.db = createClient(URL, KEY, {
+      global: {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    });
+
+    next();
+  } catch (error) {
+    console.error("Authentication error:", error);
+    res.status(500).json({
+      error: "Authentication failed"
+    });
+  }
+}
+
+app.get("/api/patients", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("patients")
+    .select("id, full_name, phone, created_at")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not load patients"
+    });
+  }
+
+  res.json(data);
+});
+
+app.post("/api/patients", requireAdmin, async (req, res) => {
+  const { full_name, phone } = req.body;
+
+  if (typeof full_name !== "string" || !full_name.trim()) {
+    return res.status(400).json({
+      error: "Patient name is required"
+    });
+  }
+
+  const { data, error } = await req.db
+    .from("patients")
+    .insert({
+      full_name: full_name.trim(),
+      phone: typeof phone === "string" ? phone.trim() : ""
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not save patient"
+    });
+  }
+
+  res.status(201).json(data);
+});
+
+app.get("/api/appointments", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("appointments")
+    .select("*")
+    .order("appointment_date", { ascending: true });
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not load appointments"
+    });
+  }
+
+  res.json(data);
+});
+
+app.post("/api/appointments", requireAdmin, async (req, res) => {
+  const { patient_id, appointment_date, notes } = req.body;
+
+  if (!patient_id || !appointment_date) {
+    return res.status(400).json({
+      error: "Patient and date are required"
+    });
+  }
+
+  const { data, error } = await req.db
+    .from("appointments")
+    .insert({
+      patient_id,
+      appointment_date,
+      notes: notes || ""
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not save appointment"
+    });
+  }
+
+  res.status(201).json(data);
+});
+
+app.get("/api/lab-tests", requireAdmin, async (req, res) => {
+  const { data, error } = await req.db
+    .from("lab_tests")
+    .select("*")
+    .order("test_date", { ascending: false });
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not load lab tests"
+    });
+  }
+
+  res.json(data);
+});
+
+app.post("/api/lab-tests", requireAdmin, async (req, res) => {
+  const { patient_id, test_name, test_date, result } = req.body;
+
+  if (!patient_id || !test_name || !test_date) {
+    return res.status(400).json({
+      error: "Patient, test and date are required"
+    });
+  }
+
+  const { data, error } = await req.db
+    .from("lab_tests")
+    .insert({
+      patient_id,
+      test_name,
+      test_date,
+      result: result || ""
+    })
+    .select()
+    .single();
+
+  if (error) {
+    console.error(error);
+    return res.status(400).json({
+      error: "Could not save lab test"
+    });
+  }
+
+  res.status(201).json(data);
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("Medical Center API started on port " + PORT);
+});
